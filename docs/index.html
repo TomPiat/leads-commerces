@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Commerces et contrôles</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
   /* Couleur principale : à remplacer par le vert exact d'Assyscom (code hexadécimal) */
-  :root { --assy: #0f7a3c; --assy-clair: #e6f4ec; }
+  :root { --assy: #0f7a3c; --assy-fonce: #0a5a2b; --assy-clair: #e6f4ec; }
   body { font: 15px system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
   main { max-width: 1000px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 22px; }
@@ -32,8 +33,8 @@
   #bloc-mauvais input { width: 20px; height: 20px; margin: 0; accent-color: #b91c1c; }
   .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
   .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
-  .barre .v { width: 100%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 2px; }
-  .barre.actif .v { background: #1e40af; }
+  .barre .v { width: 100%; background: var(--assy); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .barre.actif .v { background: var(--assy-fonce); }
   .barre span { font-size: 11px; color: #6b7280; margin-top: 4px; }
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
@@ -48,6 +49,10 @@
   .ligne input { flex: 1; min-width: 220px; }
   .ligne button { padding: 8px 12px; border: 1px solid var(--assy); background: var(--assy); color: #fff; border-radius: 7px; cursor: pointer; font: inherit; }
   .ligne button.secondaire { background: #fff; color: var(--assy); }
+  #map { height: 340px; border-radius: 10px; border: 1px solid #e3e6ec; margin: 8px 0; }
+  .leaflet-div-icon { background: none !important; border: none !important; }
+  .pin { width: 28px; height: 28px; border-radius: 50%; background: var(--assy); color: #fff; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+  .pin.depart { background: #111; }
   #tournee-liste ul, #tournee-res ol { margin: 6px 0; padding-left: 20px; font-size: 14px; }
   #tournee-liste li, #tournee-res li { margin: 3px 0; }
   .retirer { border: none; background: none; color: #b91c1c; font-size: 16px; cursor: pointer; padding: 0 4px; }
@@ -123,8 +128,9 @@
       <button type="button" id="vider" class="secondaire">Vider la tournée</button>
     </div>
     <div id="tournee-liste"></div>
+    <div id="map"></div>
     <div id="tournee-res"></div>
-    <p class="aide">Ajoute des arrêts avec le bouton + dans la liste. L'ordre et les distances sont des estimations à vol d'oiseau (× 1,3 pour la route, 25 km/h en moyenne, 10 min par arrêt). Le lien Google Maps donne l'itinéraire réel.</p>
+    <p class="aide">Ajoute des arrêts avec le bouton + dans la liste. Après le calcul, le trajet suit les routes (service gratuit OpenStreetMap). Le lien Google Maps reste utile pour la navigation sur téléphone.</p>
   </div>
 
   <p class="aide">Activité : code NAF (56 = restauration, 47 = commerce de détail, 96 = coiffure et beauté…). Un contrôle « à améliorer » ou « à corriger » est un mauvais résultat.</p>
@@ -137,6 +143,7 @@
   <p id="info" class="info"></p>
 </main>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -197,6 +204,53 @@ let controles = null;
 let choisis = new Set(['37', '36', '41', '49', '72', '86', '18']);
 let dernieresLignes = [];
 let tournee = lire('tournee', []);
+
+// ---------- Carte ----------
+let carte = null;
+let couche = null;
+function initCarte() {
+  carte = L.map('map').setView([47.39, 0.69], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap'
+  }).addTo(carte);
+  couche = L.featureGroup().addTo(carte);
+}
+function icone(n) {
+  const depart = n === 'D';
+  return L.divIcon({
+    className: '',
+    html: `<div class="pin ${depart ? 'depart' : ''}">${n}</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14]
+  });
+}
+// points : [{c:[lon,lat], nom, n}] ; trace : [[lat,lon], ...] ou null
+function majCarte(points, trace) {
+  couche.clearLayers();
+  const coords = [];
+  points.forEach(p => {
+    if (!p.c) return;
+    const ll = [p.c[1], p.c[0]];
+    L.marker(ll, { icon: icone(p.n) }).bindTooltip(esc(p.nom)).addTo(couche);
+    coords.push(ll);
+  });
+  if (trace && trace.length > 1) {
+    L.polyline(trace, { color: '#0f7a3c', weight: 5 }).addTo(couche);
+  } else if (coords.length > 1) {
+    L.polyline(coords, { color: '#0f7a3c', weight: 3, dashArray: '6 6' }).addTo(couche);
+  }
+  if (couche.getLayers().length) {
+    carte.fitBounds(couche.getBounds().pad(0.2));
+  } else {
+    carte.setView([47.39, 0.69], 11);
+  }
+}
+function majCarteTournee() {
+  majCarte(tournee.filter(r => r.c).map((r, i) => ({ c: r.c, nom: r.nom, n: i + 1 })), null);
+}
+
+// ---------- Zones ----------
 
 // null = toute la France ; sinon la liste des codes choisis
 function depsDe() {
@@ -278,6 +332,7 @@ function majVue() {
   $('entete').innerHTML = ctrl
     ? '<th>Nom</th><th>Niveau d\'hygiène</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Contrôlé le</th>'
     : '<th></th><th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
+  if (!ctrl && carte) setTimeout(() => carte.invalidateSize(), 50);
 }
 
 // Le code postal commence par le numéro du département ; la Corse a des CP en 20
@@ -348,8 +403,9 @@ async function chargeControles() {
 function renderTournee() {
   $('tournee-liste').innerHTML = tournee.length
     ? '<ul>' + tournee.map((r, k) =>
-        `<li>${esc(r.nom)} — ${esc(adresseDe(r))} <button type="button" class="retirer" data-k="${k}" title="Retirer">×</button></li>`).join('') + '</ul>'
+        `<li>${k + 1}. ${esc(r.nom)} — ${esc(adresseDe(r))} <button type="button" class="retirer" data-k="${k}" title="Retirer">×</button></li>`).join('') + '</ul>'
     : '<p class="aide">Aucun arrêt pour l\'instant. Clique sur + à côté d\'un commerce dans la liste.</p>';
+  majCarteTournee();
 }
 
 function sauveTournee() {
@@ -376,6 +432,23 @@ function km(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+// Trajet réel sur les routes (service gratuit OSRM). Renvoie null si indisponible.
+async function trajetRoute(coords) {
+  try {
+    const url = 'https://router.project-osrm.org/route/v1/driving/' +
+      coords.map(c => c[0] + ',' + c[1]).join(';') + '?overview=full&geometries=geojson';
+    const j = await (await fetch(url)).json();
+    if (j.code === 'Ok' && j.routes && j.routes[0]) {
+      return {
+        km: j.routes[0].distance / 1000,
+        min: j.routes[0].duration / 60,
+        trace: j.routes[0].geometry.coordinates.map(([lo, la]) => [la, lo])
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
 async function calculer() {
   const res = $('tournee-res');
   if (tournee.length === 0) { res.innerHTML = '<p class="aide">Ajoute d\'abord des arrêts.</p>'; return; }
@@ -391,12 +464,17 @@ async function calculer() {
     return;
   }
 
+  // Coordonnées des arrêts (gardées en mémoire si déjà trouvées)
   const pts = [], introuvables = [];
   for (const r of tournee) {
-    const g = await geocode(adresseDe(r));
-    if (g) pts.push({ r, c: g.c, txt: adresseDe(r) }); else introuvables.push(r.nom);
-    await sleep(120);
+    if (!r.c) {
+      const g = await geocode(adresseDe(r));
+      if (g) r.c = g.c;
+      await sleep(120);
+    }
+    if (r.c) pts.push({ r, c: r.c, txt: adresseDe(r) }); else introuvables.push(r.nom);
   }
+  sauveTournee();
 
   // Ordre : à chaque fois, le commerce le plus proche de la position actuelle
   const ordre = [];
@@ -413,8 +491,21 @@ async function calculer() {
     courant = p.c;
   }
 
-  const kmRoute = totalVol * 1.3;
-  const minutes = Math.round(kmRoute / 25 * 60 + ordre.length * 10);
+  // Trajet : réel si possible, sinon estimation à vol d'oiseau
+  const route = await trajetRoute([dep.c, ...ordre.map(p => p.c)]);
+  let kmRoute, minRoute, trace = null, source;
+  if (route) {
+    kmRoute = route.km; minRoute = route.min; trace = route.trace; source = 'route réelle';
+  } else {
+    kmRoute = totalVol * 1.3; minRoute = kmRoute / 25 * 60; source = 'estimation';
+  }
+  const minutes = Math.round(minRoute + ordre.length * 10);
+
+  // Carte : départ (D) puis arrêts numérotés dans l'ordre calculé
+  majCarte(
+    [{ c: dep.c, nom: 'Départ', n: 'D' }, ...ordre.map((p, i) => ({ c: p.c, nom: p.r.nom, n: i + 1 }))],
+    trace
+  );
 
   // Liens Google Maps : tranches de 10 points (départ compris), avec le dernier point repris au début de la tranche suivante
   const points = [departTxt, ...ordre.map(p => p.txt)];
@@ -430,7 +521,7 @@ async function calculer() {
   }
 
   res.innerHTML =
-    `<div class="resume">Ordre optimisé : ${ordre.length} arrêt(s) · ${kmRoute.toFixed(1)} km (estimé) · environ ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} (conduite + 10 min par arrêt)</div>` +
+    `<div class="resume">Ordre optimisé : ${ordre.length} arrêt(s) · ${kmRoute.toFixed(1)} km (${source}) · environ ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} (conduite + 10 min par arrêt)</div>` +
     '<ol>' + ordre.map(p =>
       `<li>${esc(p.r.nom)} — ${esc(p.txt)} <span class="aide">(${p.d.toFixed(1)} km à vol d'oiseau depuis l'arrêt précédent)</span></li>`).join('') + '</ol>' +
     (liens.length ? '<div>' + liens.map((u, k) =>
@@ -473,13 +564,19 @@ $('chips').addEventListener('click', e => {
   if (b) changeZone(b.dataset.c, false);
 });
 
-// Bouton + : ajoute le commerce à la tournée (sans doublon)
-$('rows').addEventListener('click', e => {
+// Bouton + : ajoute le commerce à la tournée (sans doublon) et cherche ses coordonnées
+$('rows').addEventListener('click', async e => {
   const b = e.target.closest('button.plus');
   if (!b) return;
   const r = dernieresLignes[+b.dataset.k];
-  if (r && !tournee.some(t => t.nom === r.nom && t.adresse === r.adresse && t.cp === r.cp)) {
-    tournee.push(r);
+  if (!r || tournee.some(t => t.nom === r.nom && t.adresse === r.adresse && t.cp === r.cp)) return;
+  const item = { ...r };
+  tournee.push(item);
+  sauveTournee();
+  renderTournee();
+  if (!item.c) {
+    const g = await geocode(adresseDe(item));
+    if (g) item.c = g.c;
     sauveTournee();
     renderTournee();
   }
@@ -505,6 +602,7 @@ $('mois').addEventListener('change', chargeMois);
 ['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
 $('filtre').addEventListener('input', affiche);
 
+initCarte();
 $('depart').value = lire('depart', 'Tours');
 renderZone();
 renderTournee();
