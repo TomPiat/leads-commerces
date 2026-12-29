@@ -1,5 +1,6 @@
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date, timedelta
@@ -8,22 +9,28 @@ KEY = os.environ["INSEE_KEY"]
 DEPARTEMENTS = ["37", "72", "41"]
 JOURS = 60
 
-depuis = (date.today() - timedelta(days=JOURS)).isoformat()
+aujourdhui = date.today()
+depuis = (aujourdhui - timedelta(days=JOURS)).isoformat()
+jusqu_a = aujourdhui.isoformat()
 resultats = []
 
 for dep in DEPARTEMENTS:
     debut = 0
     while True:
         q = (f"etatAdministratifEtablissement:A AND "
-             f"dateCreationEtablissement:[{depuis} TO *] AND "
+             f"dateCreationEtablissement:[{depuis} TO {jusqu_a}] AND "
              f"codeCommuneEtablissement:{dep}*")
         params = urllib.parse.urlencode({"q": q, "nombre": 1000, "debut": debut})
         req = urllib.request.Request(
             "https://api.insee.fr/api-sirene/3.11/siret?" + params,
             headers={"X-INSEE-Api-Key-Integration": KEY, "Accept": "application/json"},
         )
-        with urllib.request.urlopen(req) as rep:
-            data = json.load(rep)
+        try:
+            with urllib.request.urlopen(req) as rep:
+                data = json.load(rep)
+        except urllib.error.HTTPError as err:
+            print("Message de l'INSEE :", err.code, err.read().decode("utf-8", "replace"))
+            raise
         etabs = data.get("etablissements", [])
         for e in etabs:
             u = e.get("uniteLegale", {})
