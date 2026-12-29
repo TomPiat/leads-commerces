@@ -38,11 +38,14 @@
   .chip button { border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: var(--assy); padding: 0 2px; }
   #bloc-mauvais { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0 12px; padding: 9px 14px; font-size: 15px; font-weight: 600; color: #991b1b; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; cursor: pointer; }
   #bloc-mauvais input { width: 18px; height: 18px; margin: 0; accent-color: #b91c1c; }
-  .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
-  .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
-  .barre .v { width: 100%; background: #9fd0b2; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .graph { display: flex; align-items: flex-end; gap: 8px; height: 190px; }
+  .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; min-width: 0; }
+  .barre .n { font-size: 14px; font-weight: 700; color: var(--texte); margin-bottom: 4px; }
+  .barre .v { width: 100%; max-width: 70px; background: #9fd0b2; border-radius: 4px 4px 0 0; min-height: 3px; }
   .barre.actif .v { background: var(--assy); }
-  .barre span { font-size: 11px; color: var(--gris); margin-top: 4px; }
+  .barre.actif .n { color: var(--assy); }
+  .barre .p { font-size: 13px; color: var(--texte); margin-top: 6px; font-weight: 500; }
+  .barre.actif .p { color: var(--assy); font-weight: 700; }
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--bord); vertical-align: top; }
   th { background: #f9fafb; color: var(--gris); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -310,6 +313,7 @@ function compte(mois, deps) {
   return deps.reduce((a, k) => a + (d[k] || 0), 0);
 }
 
+// Histogramme : nombre de commerces au-dessus de chaque barre, mois en dessous
 function dessineGraph() {
   const deps = depsDe();
   const mois = Object.keys(stats).sort();
@@ -317,9 +321,10 @@ function dessineGraph() {
   const max = Math.max(1, ...valeurs);
   const sel = $('mois').value;
   $('graph').innerHTML = mois.map((m, i) =>
-    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${fr(m)} : ${valeurs[i]}">` +
+    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${fr(m)} : ${valeurs[i]} commerces">` +
+    `<div class="n">${valeurs[i]}</div>` +
     `<div class="v" style="height:${Math.round(valeurs[i] / max * 100)}%"></div>` +
-    `<span>${m.slice(5)}</span></div>`).join('');
+    `<div class="p">${fr(m)}</div></div>`).join('');
 }
 
 // Les deux encadrés du haut : chiffres de la zone choisie, et encadré actif
