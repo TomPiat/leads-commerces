@@ -55,12 +55,16 @@
   .aide { color: var(--gris); font-size: 13px; margin: 8px 0; }
   .pastille { display: inline-block; width: 11px; height: 11px; background: var(--assy-clair); border: 1px solid var(--assy); border-radius: 3px; vertical-align: middle; margin-right: 6px; }
   .plus { padding: 0 8px; border: 1px solid var(--assy); background: #fff; color: var(--assy); font-weight: 600; border-radius: 5px; cursor: pointer; font-size: 15px; line-height: 20px; }
+  .suivi-st { width: auto; min-width: 130px; padding: 4px 6px; font-size: 13px; }
+  .suivi-nt { width: 100%; min-width: 140px; padding: 4px 6px; font-size: 13px; }
   .ligne { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .ligne input { flex: 1; min-width: 220px; }
   .ligne button { padding: 8px 14px; border: 1px solid var(--assy); background: var(--assy); color: #fff; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 500; }
   .ligne button:hover { background: var(--assy-fonce); }
   .ligne button.secondaire { background: #fff; color: var(--assy); }
   .ligne button:disabled { opacity: 0.6; cursor: default; }
+  #export { margin-top: 10px; padding: 8px 14px; border: 1px solid var(--assy); background: #fff; color: var(--assy); border-radius: 6px; cursor: pointer; font: inherit; font-weight: 500; }
+  #export:hover { background: var(--assy-clair); }
   #map { height: 340px; border-radius: 8px; border: 1px solid var(--bord); margin: 10px 0; }
   .leaflet-div-icon { background: none !important; border: none !important; }
   .pin { width: 26px; height: 26px; border-radius: 50%; background: var(--assy); color: #fff; font-weight: 600; font-size: 12px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
@@ -155,7 +159,7 @@
     <p class="aide">Ajoute des arrêts avec le bouton + dans la liste. Après le calcul, le trajet suit les routes (service gratuit OpenStreetMap). Le lien Google Maps reste utile pour la navigation sur téléphone.</p>
   </div>
 
-  <p class="aide">Activité : code NAF (56 = restauration, 47 = commerce de détail, 96 = coiffure et beauté…). Un contrôle « à améliorer » ou « à corriger » est un mauvais résultat.</p>
+  <p class="aide">Un contrôle « à améliorer » ou « à corriger » est un mauvais résultat. Le suivi (visité, intéressé…) et les notes sont enregistrés sur cet appareil uniquement.</p>
   <p id="legende" class="info"></p>
 
   <table>
@@ -163,6 +167,7 @@
     <tbody id="rows"></tbody>
   </table>
   <p id="info" class="info"></p>
+  <button type="button" id="export">Exporter la liste (CSV)</button>
 </main>
 
 <footer>
@@ -202,6 +207,48 @@ try {
   refVisite = null;
 }
 
+// Type de commerce : les deux premiers chiffres du code NAF (division)
+const NAF = {
+  '01':'Agriculture','02':'Sylviculture','03':'Pêche et aquaculture',
+  '05':'Industrie extractive','06':'Industrie extractive','07':'Industrie extractive','08':'Industrie extractive','09':'Industrie extractive',
+  '10':'Industrie alimentaire','11':'Fabrication de boissons','13':'Textile','14':'Habillement','15':'Cuir et chaussure',
+  '16':'Travail du bois','17':'Papier et carton','18':'Imprimerie','19':'Raffinage','20':'Chimie','21':'Pharmacie',
+  '22':'Plasturgie','23':'Matériaux de construction','24':'Métallurgie','25':'Ouvrages en métal','26':'Informatique et électronique',
+  '27':'Équipements électriques','28':'Machines et équipements','29':'Fabrication automobile','30':'Autres transports',
+  '31':'Fabrication de meubles','32':'Autres industries','33':'Réparation de machines',
+  '35':'Énergie','36':'Eau','37':'Assainissement','38':'Déchets','39':'Dépollution',
+  '41':'Bâtiment','42':'Travaux publics','43':'Bâtiment et travaux',
+  '45':'Automobile (vente et réparation)','46':'Commerce de gros','47':'Commerce de détail',
+  '49':'Transport terrestre','50':'Transport maritime','51':'Transport aérien','52':'Entreposage','53':'Poste et courrier',
+  '55':'Hébergement','56':'Restauration','58':'Édition','59':'Cinéma et audiovisuel','60':'Radio et télévision',
+  '61':'Télécommunications','62':'Informatique et conseil','63':'Services d\'information',
+  '64':'Banque et finance','65':'Assurance','66':'Auxiliaires financiers','68':'Immobilier',
+  '69':'Juridique et comptabilité','70':'Conseil de gestion','71':'Architecture et ingénierie','72':'Recherche scientifique',
+  '73':'Publicité','74':'Autres activités spécialisées','75':'Vétérinaire',
+  '77':'Location','78':'Emploi','79':'Agences de voyage','80':'Sécurité','81':'Entretien et nettoyage','82':'Services aux entreprises',
+  '84':'Administration publique','85':'Enseignement','86':'Santé','87':'Hébergement médico-social','88':'Action sociale',
+  '90':'Spectacle','91':'Culture et patrimoine','92':'Jeux et paris','93':'Sport et loisirs',
+  '94':'Associations','95':'Réparation d\'articles personnels','96':'Coiffure et beauté','97':'Ménages','98':'Ménages','99':'Organisations internationales'
+};
+function typeDe(activite) {
+  const d = String(activite || '').slice(0, 2);
+  return NAF[d] || 'Autre';
+}
+
+// Statuts de suivi d'un commerce
+const STATUTS = { '': '—', visite: 'Visité', interesse: 'Intéressé', pas: 'Pas intéressé', client: 'Client' };
+// Identifiant d'un commerce pour retrouver son suivi
+const cleOf = r => [r.nom, r.adresse, r.cp].join('|');
+
+let stats = {};
+let lignes = [];
+let controles = null;
+let choisis = new Set(['37', '36', '41', '49', '72', '86', '18']);
+let dernieresLignes = [];
+let courante = [];
+let tournee = lire('tournee', []);
+let suivi = lire('suivi', {});
+
 const DEPTS = [
   ['01','01 Ain'], ['02','02 Aisne'], ['03','03 Allier'], ['04','04 Alpes-de-Haute-Provence'], ['05','05 Hautes-Alpes'],
   ['06','06 Alpes-Maritimes'], ['07','07 Ardèche'], ['08','08 Ardennes'], ['09','09 Ariège'], ['10','10 Aube'],
@@ -224,13 +271,6 @@ const DEPTS = [
   ['91','91 Essonne'], ['92','92 Hauts-de-Seine'], ['93','93 Seine-Saint-Denis'], ['94','94 Val-de-Marne'], ['95','95 Val-d\'Oise'],
 ];
 const NOM_ZONE = Object.fromEntries([['TOUS', 'Toute la France'], ...DEPTS]);
-
-let stats = {};
-let lignes = [];
-let controles = null;
-let choisis = new Set(['37', '36', '41', '49', '72', '86', '18']);
-let dernieresLignes = [];
-let tournee = lire('tournee', []);
 
 // ---------- Carte ----------
 let carte = null;
@@ -358,9 +398,10 @@ function majVue() {
   $('niveau').style.display = ctrl ? '' : 'none';
   $('bloc-mauvais').style.display = ctrl ? '' : 'none';
   $('legende').style.display = ctrl ? 'none' : '';
+  $('export').style.display = ctrl ? 'none' : '';
   $('entete').innerHTML = ctrl
     ? '<th>Nom</th><th>Niveau d\'hygiène</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Contrôlé le</th>'
-    : '<th></th><th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
+    : '<th></th><th>Nom</th><th>Type de commerce</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th><th>Suivi</th><th>Note</th>';
   if (!ctrl && carte) setTimeout(() => carte.invalidateSize(), 50);
 }
 
@@ -393,14 +434,44 @@ function affiche() {
       (!cat || (r.activite || '').startsWith(cat)) &&
       (!jour || r.date === jour) &&
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
+    courante = l;
     dernieresLignes = l.slice(0, 500);
-    lignesHtml = dernieresLignes.map((r, k) =>
-      `<tr class="${refVisite && r.date >= refVisite ? 'nouveau' : ''}"><td><button type="button" class="plus" data-k="${k}" title="Ajouter à la tournée">+</button></td><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
+    lignesHtml = dernieresLignes.map((r, k) => {
+      const s = suivi[cleOf(r)] || {};
+      const options = Object.entries(STATUTS).map(([v, t]) =>
+        `<option value="${v}" ${(s.s || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('');
+      return `<tr class="${refVisite && r.date >= refVisite ? 'nouveau' : ''}">` +
+        `<td><button type="button" class="plus" data-k="${k}" title="Ajouter à la tournée">+</button></td>` +
+        `<td>${esc(r.nom)}</td>` +
+        `<td title="Code NAF ${esc(r.activite)}">${esc(typeDe(r.activite))}</td>` +
+        `<td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td>` +
+        `<td><select class="suivi-st" data-k="${k}">${options}</select></td>` +
+        `<td><input class="suivi-nt" data-k="${k}" value="${esc(s.n || '')}" placeholder="Note"></td>` +
+        `</tr>`;
+    }).join('');
   }
 
   $('rows').innerHTML = lignesHtml;
-  $('info').textContent = `${l.length} résultat(s)` + (l.length > 500 ? ' (500 affichés)' : '');
+  $('info').textContent = `${l.length} résultat(s)` + (l.length > 500 ? ' (500 affichés, l\'export contient tout)' : '');
   majBandeaux();
+}
+
+// Exporte la liste filtrée (tous les résultats) en CSV, lisible dans Excel
+function exporte() {
+  const tab = [['Nom', 'Type de commerce', 'Adresse', 'CP', 'Commune', 'Créé le', 'Suivi', 'Note']];
+  courante.forEach(r => {
+    const s = suivi[cleOf(r)] || {};
+    tab.push([r.nom, typeDe(r.activite), r.adresse, r.cp, r.commune, fr(r.date), STATUTS[s.s || ''], s.n || '']);
+  });
+  const csv = '\uFEFF' + tab.map(l => l.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'prospection-' + $('mois').value.replace('/', '-') + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function chargeMois() {
@@ -610,6 +681,19 @@ $('rows').addEventListener('click', async e => {
     renderTournee();
   }
 });
+// Changement de statut ou de note : on enregistre sur l'appareil
+$('rows').addEventListener('change', e => {
+  const t = e.target;
+  if (!t.classList.contains('suivi-st') && !t.classList.contains('suivi-nt')) return;
+  const r = dernieresLignes[+t.dataset.k];
+  if (!r) return;
+  const c = cleOf(r);
+  const actuel = suivi[c] || { s: '', n: '' };
+  if (t.classList.contains('suivi-st')) actuel.s = t.value;
+  else actuel.n = t.value.trim();
+  suivi[c] = actuel;
+  ecrire('suivi', suivi);
+});
 // Croix dans la tournée : retire l'arrêt
 $('tournee-liste').addEventListener('click', e => {
   const b = e.target.closest('button.retirer');
@@ -626,6 +710,7 @@ $('vider').addEventListener('click', () => {
   renderTournee();
   $('tournee-res').innerHTML = '';
 });
+$('export').addEventListener('click', exporte);
 
 $('mois').addEventListener('change', chargeMois);
 ['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
