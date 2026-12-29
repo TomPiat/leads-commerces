@@ -13,23 +13,44 @@ JOURS = 30
 aujourdhui = date.today()
 depuis = (aujourdhui - timedelta(days=JOURS)).isoformat()
 jusqu_a = aujourdhui.isoformat()
-resultats = []
 
-q = (f"etatAdministratifEtablissement:A AND "
-     f"dateCreationEtablissement:[{depuis} TO {jusqu_a}]")
-debut = 0
-while True:
+VARIANTES = [
+    f"etatAdministratifEtablissement:A AND dateCreationEtablissement:[{depuis} TO {jusqu_a}]",
+    f'etatAdministratifEtablissement:"A" AND dateCreationEtablissement:["{depuis}" TO "{jusqu_a}"]',
+    f"dateCreationEtablissement:[{depuis} TO {jusqu_a}]",
+    "etatAdministratifEtablissement:A",
+]
+
+
+def appel(q, debut):
     params = urllib.parse.urlencode({"q": q, "nombre": 1000, "debut": debut}, quote_via=urllib.parse.quote)
     req = urllib.request.Request(
         "https://api.insee.fr/api-sirene/3.11/siret?" + params,
         headers={"X-INSEE-Api-Key-Integration": KEY, "Accept": "application/json"},
     )
+    with urllib.request.urlopen(req) as rep:
+        return json.load(rep)
+
+
+# 1. On teste chaque écriture pour trouver celle que l'INSEE accepte
+q_retenue = None
+for q in VARIANTES:
     try:
-        with urllib.request.urlopen(req) as rep:
-            data = json.load(rep)
+        appel(q, 0)
+        q_retenue = q
+        print("Requête acceptée :", q)
+        break
     except urllib.error.HTTPError as err:
-        print("Message de l'INSEE :", err.code, err.read().decode("utf-8", "replace"))
-        raise
+        print("Refusée :", q, "->", err.code, err.read().decode("utf-8", "replace"))
+
+if q_retenue is None:
+    raise SystemExit("Aucune écriture n'a été acceptée par l'INSEE.")
+
+# 2. On récupère les résultats avec la bonne écriture
+resultats = []
+debut = 0
+while True:
+    data = appel(q_retenue, debut)
     etabs = data.get("etablissements", [])
     for e in etabs:
         u = e.get("uniteLegale", {})
@@ -51,11 +72,12 @@ while True:
             "activite": p.get("activitePrincipaleEtablissement", ""),
             "siret": e.get("siret", ""),
         })
-    if len(etabs) < 1000:
+    if len(etabs) < 1000 or debut >= 50000:
         break
     debut += 1000
     time.sleep(2)
 
+resultats = [r for r in resultats if r["date"] >= depuis]
 resultats.sort(key=lambda r: r["date"], reverse=True)
 os.makedirs("docs", exist_ok=True)
 with open("docs/nouveaux.json", "w", encoding="utf-8") as f:
