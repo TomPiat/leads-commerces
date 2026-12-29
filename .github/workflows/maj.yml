@@ -26,6 +26,8 @@ jobs:
           INSEE_KEY: ${{ secrets.INSEE_KEY }}
           JOURS: ${{ github.event.inputs.jours || '3' }}
         run: python scripts/maj.py
+      - name: Contrôles sanitaires
+        run: python scripts/controles.py
       - name: Sauvegarder les résultats
         run: |
           git config user.name "maj-auto"
