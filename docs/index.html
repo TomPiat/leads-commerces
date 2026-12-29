@@ -97,3 +97,59 @@ function dessineGraph() {
     `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${m} : ${valeurs[i]}">
        <div class="v" style="height:${Math.round(valeurs[i] / max * 100)}%"></div>
        <span>${m.slice(5)}</span>
+            </div>`).join('');
+}
+
+function affiche() {
+  const deps = depsDe($('zone').value);
+  const cat = $('categorie').value;
+  const jour = $('jour').value;
+  const f = $('filtre').value.toLowerCase();
+  const l = lignes.filter(r =>
+    (!deps || deps.includes((r.cp || '').slice(0, 2))) &&
+    (!cat || (r.activite || '').startsWith(cat)) &&
+    (!jour || r.date === jour) &&
+    (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
+  $('rows').innerHTML = l.slice(0, 500).map(r =>
+    `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
+  $('info').textContent = `${l.length} résultat(s)` + (l.length > 500 ? ' (500 affichés)' : '');
+  $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, $('zone').value)} nouveaux commerces en ${$('mois').value} dans ta zone !`;
+}
+
+async function chargeMois() {
+  const mois = $('mois').value;
+  try {
+    const r = await fetch(`data/creations/${mois}.json`);
+    lignes = await r.json();
+  } catch (e) {
+    lignes = [];
+  }
+  const jours = [...new Set(lignes.map(r => r.date))].sort().reverse();
+  $('jour').innerHTML = '<option value="">Tous les jours</option>' + jours.map(j => `<option value="${j}">${j}</option>`).join('');
+  dessineGraph();
+  affiche();
+}
+
+$('graph').addEventListener('click', e => {
+  const b = e.target.closest('.barre');
+  if (b) { $('mois').value = b.dataset.m; chargeMois(); }
+});
+$('zone').addEventListener('change', () => { dessineGraph(); affiche(); });
+$('mois').addEventListener('change', chargeMois);
+['jour', 'categorie'].forEach(id => $(id).addEventListener('change', affiche));
+$('filtre').addEventListener('input', affiche);
+
+fetch('data/stats.json')
+  .then(r => r.json())
+  .then(s => {
+    stats = s;
+    const mois = Object.keys(stats).sort().reverse();
+    $('mois').innerHTML = mois.map(m => `<option value="${m}">${m}</option>`).join('');
+    chargeMois();
+  })
+  .catch(() => {
+    $('hello').textContent = 'Pas encore de données. Lance la mise à jour dans Actions.';
+  });
+</script>
+</body>
+</html>
