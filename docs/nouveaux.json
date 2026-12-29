@@ -1,0 +1,389 @@
+[
+{
+"nom": "CHIFFON ET BLA BLA BLA",
+"adresse": "16 RUE DE LA REPUBLIQUE",
+"cp": "37210",
+"commune": "VOUVRAY",
+"date": "2026-12-29",
+"activite": "47.79Z",
+"siret": "13379803300014"
+},
+{
+"nom": "KARLY27",
+"adresse": "3 CHEMIN DU HARDAS",
+"cp": "49610",
+"commune": "LES GARENNES SUR LOIRE",
+"date": "2026-12-28",
+"activite": "68.20B",
+"siret": "13473249400015"
+},
+{
+"nom": "DE LA MAC",
+"adresse": "LA MERE AUX CHATS",
+"cp": "41370",
+"commune": "SAINT-LEONARD-EN-BEAUCE",
+"date": "2026-12-28",
+"activite": "66.30Z",
+"siret": "13468442200014"
+},
+{
+"nom": "MEGHANN BERTON",
+"adresse": "9 RUE DE TOURCOING",
+"cp": "37100",
+"commune": "TOURS",
+"date": "2026-12-28",
+"activite": "86.90D",
+"siret": "82150709200095"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "BLANCAFORT",
+"date": "2026-12-28",
+"activite": "86.90E",
+"siret": "10619747800022"
+},
+{
+"nom": "CLOS ANTOINE",
+"adresse": "9 RUE DE LA GAIGNARDIERE",
+"cp": "49320",
+"commune": "BRISSAC LOIRE AUBANCE",
+"date": "2026-12-28",
+"activite": "85.52Z",
+"siret": "13474655100016"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "AZAY-LE-RIDEAU",
+"date": "2026-12-28",
+"activite": "70.22Z",
+"siret": "92422357100028"
+},
+{
+"nom": "MELANIE BOUCHER",
+"adresse": "7 LOTISSEMENT DE LA COUR",
+"cp": "72440",
+"commune": "COUDRECIEUX",
+"date": "2026-12-28",
+"activite": "47.99A",
+"siret": "13475133800010"
+},
+{
+"nom": "IGNIRE",
+"adresse": "8 ROUTE DE BALLAN",
+"cp": "37250",
+"commune": "VEIGNE",
+"date": "2026-12-28",
+"activite": "33.20B",
+"siret": "13447499800017"
+},
+{
+"nom": "OCEANE PINEAU",
+"adresse": "78 RUE DES FONTENELLES",
+"cp": "72000",
+"commune": "LE MANS",
+"date": "2026-12-28",
+"activite": "47.99A",
+"siret": "13474406900011"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "TOURS",
+"date": "2026-12-28",
+"activite": "90.02Z",
+"siret": "13466169300017"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "VOUILLE",
+"date": "2026-12-28",
+"activite": "38.11Z",
+"siret": "13421974000013"
+},
+{
+"nom": "HAMIDOU DIAWARA",
+"adresse": "31 RUE DU PETIT VERGER",
+"cp": "49100",
+"commune": "ANGERS",
+"date": "2026-12-28",
+"activite": "53.20Z",
+"siret": "13467302900010"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "SORIGNY",
+"date": "2026-12-28",
+"activite": "96.02B",
+"siret": "13395287900012"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "CHOLET",
+"date": "2026-12-28",
+"activite": "68.20A",
+"siret": "13458861500010"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "TRELAZE",
+"date": "2026-12-28",
+"activite": "81.21Z",
+"siret": "13474022400016"
+},
+{
+"nom": "IGNIRE",
+"adresse": "8 ROUTE DE BALLAN",
+"cp": "37250",
+"commune": "VEIGNE",
+"date": "2026-12-28",
+"activite": "33.20B",
+"siret": "13447499800017"
+},
+{
+"nom": "OCEANE PINEAU",
+"adresse": "78 RUE DES FONTENELLES",
+"cp": "72000",
+"commune": "LE MANS",
+"date": "2026-12-28",
+"activite": "47.99A",
+"siret": "13474406900011"
+},
+{
+"nom": "MELANIE BOUCHER",
+"adresse": "7 LOTISSEMENT DE LA COUR",
+"cp": "72440",
+"commune": "COUDRECIEUX",
+"date": "2026-12-28",
+"activite": "47.99A",
+"siret": "13475133800010"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "TOURS",
+"date": "2026-12-28",
+"activite": "90.02Z",
+"siret": "13466169300017"
+},
+{
+"nom": "CLOS ANTOINE",
+"adresse": "9 RUE DE LA GAIGNARDIERE",
+"cp": "49320",
+"commune": "BRISSAC LOIRE AUBANCE",
+"date": "2026-12-28",
+"activite": "85.52Z",
+"siret": "13474655100016"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "BLANCAFORT",
+"date": "2026-12-28",
+"activite": "86.90E",
+"siret": "10619747800022"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "AZAY-LE-RIDEAU",
+"date": "2026-12-28",
+"activite": "70.22Z",
+"siret": "92422357100028"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "SAULZAIS-LE-POTIER",
+"date": "2026-12-28",
+"activite": "81.30Z",
+"siret": "82079155600047"
+},
+{
+"nom": "FARHAD MIAH",
+"adresse": "50 AVENUE RUBILLARD",
+"cp": "72000",
+"commune": "LE MANS",
+"date": "2026-12-27",
+"activite": "47.61Z",
+"siret": "13470142400019"
+},
+{
+"nom": "RODI ROJ",
+"adresse": "12 RUE DU LIEUTENANT GODINEAU",
+"cp": "41000",
+"commune": "BLOIS",
+"date": "2026-12-27",
+"activite": "53.20Z",
+"siret": "13349975600012"
+},
+{
+"nom": "SNC LIDL",
+"adresse": "1 RUE JEAN CHATAUD",
+"cp": "37800",
+"commune": "NOYANT-DE-TOURAINE",
+"date": "2026-12-27",
+"activite": "47.11D",
+"siret": "34326262228470"
+},
+{
+"nom": "HOUDA KARAM",
+"adresse": "13 CHEMIN DE LA MECRENIERE",
+"cp": "49610",
+"commune": "SAINT-MELAINE-SUR-AUBANCE",
+"date": "2026-12-27",
+"activite": "88.99A",
+"siret": "13471563000015"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "ANGERS",
+"date": "2026-12-27",
+"activite": "77.11A",
+"siret": "13322601900015"
+},
+{
+"nom": "AGUIBOU BAH",
+"adresse": "22 RUE NATIONALE",
+"cp": "36700",
+"commune": "CLION",
+"date": "2026-12-27",
+"activite": "33.20A",
+"siret": "13469394400016"
+},
+{
+"nom": "RODI ROJ",
+"adresse": "12 RUE DU LIEUTENANT GODINEAU",
+"cp": "41000",
+"commune": "BLOIS",
+"date": "2026-12-27",
+"activite": "53.20Z",
+"siret": "13349975600012"
+},
+{
+"nom": "SNC LIDL",
+"adresse": "1 RUE JEAN CHATAUD",
+"cp": "37800",
+"commune": "NOYANT-DE-TOURAINE",
+"date": "2026-12-27",
+"activite": "47.11D",
+"siret": "34326262228470"
+},
+{
+"nom": "FEDI MANAA",
+"adresse": "13 RUE D'ANTIOCHE",
+"cp": "49100",
+"commune": "ANGERS",
+"date": "2026-12-26",
+"activite": "43.21A",
+"siret": "13468789600016"
+},
+{
+"nom": "CADJALI SOARE",
+"adresse": "BD DE LA RESISTANCE ET DE LA DEPORT",
+"cp": "49000",
+"commune": "ANGERS",
+"date": "2026-12-26",
+"activite": "53.20Z",
+"siret": "13468130300019"
+},
+{
+"nom": "MOHAMED ALIBI",
+"adresse": "13 RUE D'ANTIOCHE",
+"cp": "49100",
+"commune": "ANGERS",
+"date": "2026-12-26",
+"activite": "45.11Z",
+"siret": "13468773000017"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "CELLE-LEVESCAULT",
+"date": "2026-12-26",
+"activite": "96.09Z",
+"siret": "13455159700013"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "TOURS",
+"date": "2026-12-26",
+"activite": "47.91B",
+"siret": "99268493600022"
+},
+{
+"nom": "MD NAZMUL HUDA",
+"adresse": "23 RUE FABIENNE LANDY",
+"cp": "37700",
+"commune": "SAINT-PIERRE-DES-CORPS",
+"date": "2026-12-26",
+"activite": "53.20Z",
+"siret": "13468223600010"
+},
+{
+"nom": "AHMED ISLAM",
+"adresse": "68 AVENUE RUBILLARD",
+"cp": "72000",
+"commune": "LE MANS",
+"date": "2026-12-26",
+"activite": "69.10Z",
+"siret": "13468369700012"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "LISSAY-LOCHY",
+"date": "2026-12-26",
+"activite": "62.01Z",
+"siret": "13449131500013"
+},
+{
+"nom": "FEDI MANAA",
+"adresse": "13 RUE D'ANTIOCHE",
+"cp": "49100",
+"commune": "ANGERS",
+"date": "2026-12-26",
+"activite": "43.21A",
+"siret": "13468789600016"
+},
+{
+"nom": "[ND]",
+"adresse": "[ND] [ND] [ND]",
+"cp": "[ND]",
+"commune": "CELLE-LEVESCAULT",
+"date": "2026-12-26",
+"activite": "96.09Z",
+"siret": "13455159700013"
+},
+{
+"nom": "NEJIB MESSAOUDI",
+"adresse": "9 AVENUE DU MARECHAL FOCH",
+"cp": "41000",
+"commune": "BLOIS",
+"date": "2026-12-26",
+"activite": "43.32A",
+"siret": "13471058100015"
+}
+]
