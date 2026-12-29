@@ -8,50 +8,92 @@
   body { font: 15px system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
   main { max-width: 1000px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 22px; }
-  .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 10px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
-  input { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; margin-bottom: 12px; }
+  .card { background: #fff; border: 1px solid #e3e6ec; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 12px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
+  .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  select, input { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; }
+  .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
+  .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
+  .barre .v { width: 100%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .barre.actif .v { background: #1e40af; }
+  .barre span { font-size: 11px; color: #6b7280; margin-top: 4px; }
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
   th { background: #fafbfc; }
   .info { color: #6b7280; font-size: 13px; margin-top: 10px; }
+  @media (max-width: 720px) { .filtres { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
   <h1>Nouveaux commerces</h1>
   <div id="hello" class="hello">Chargement…</div>
-  <input id="filtre" placeholder="Filtrer par nom ou commune">
+
+  <div class="card">
+    <div id="graph" class="graph"></div>
+    <div class="info">Clique sur une barre pour ouvrir ce mois. Les barres comptent les créations de la zone choisie.</div>
+  </div>
+
+  <div class="filtres">
+    <select id="zone">
+      <option value="AUTOUR">7 départements autour de Tours</option>
+      <option value="TOUS">Toute la France</option>
+      <option value="37">37 Indre-et-Loire</option>
+      <option value="36">36 Indre</option>
+      <option value="41">41 Loir-et-Cher</option>
+      <option value="49">49 Maine-et-Loire</option>
+      <option value="72">72 Sarthe</option>
+      <option value="86">86 Vienne</option>
+      <option value="18">18 Cher</option>
+    </select>
+    <select id="mois"></select>
+    <select id="jour"><option value="">Tous les jours</option></select>
+    <select id="categorie">
+      <option value="">Tous les types</option>
+      <option value="56">Restauration</option>
+      <option value="47">Commerce de détail</option>
+      <option value="96">Coiffure et beauté</option>
+      <option value="55">Hébergement</option>
+      <option value="45">Automobile</option>
+      <option value="43">Bâtiment et travaux</option>
+      <option value="86">Santé</option>
+    </select>
+    <input id="filtre" placeholder="Nom ou commune">
+  </div>
+
   <table>
-    <thead><tr><th>Nom</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th></tr></thead>
+    <thead><tr><th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p id="info" class="info"></p>
 </main>
 <script>
+const AUTOUR = ['37', '36', '41', '49', '72', '86', '18'];
+const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let liste = [];
+let stats = {};
+let lignes = [];
 
-function affiche() {
-  const f = document.getElementById('filtre').value.toLowerCase();
-  const lignes = liste.filter(r => !f || (r.nom + ' ' + r.commune).toLowerCase().includes(f));
-  document.getElementById('rows').innerHTML = lignes.slice(0, 500).map(r =>
-    `<tr><td>${esc(r.nom)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`
-  ).join('');
-  document.getElementById('info').textContent = `${lignes.length} résultat(s)` + (lignes.length > 500 ? ' (500 affichés)' : '');
+function depsDe(zone) {
+  if (zone === 'TOUS') return null;
+  if (zone === 'AUTOUR') return AUTOUR;
+  return [zone];
 }
 
-document.getElementById('filtre').addEventListener('input', affiche);
+function compte(mois, zone) {
+  const d = stats[mois] || {};
+  const deps = depsDe(zone);
+  if (!deps) return Object.values(d).reduce((a, b) => a + b, 0);
+  return deps.reduce((a, k) => a + (d[k] || 0), 0);
+}
 
-fetch('nouveaux.json')
-  .then(r => r.json())
-  .then(d => {
-    liste = d;
-    document.getElementById('hello').textContent = `Hé Tom, truc de ouf : ${d.length} nouveaux commerces ces 3 derniers jours !`;
-    affiche();
-  })
-  .catch(() => {
-    document.getElementById('hello').textContent = 'Pas encore de données. Lance la mise à jour dans Actions.';
-  });
-</script>
-</body>
-</html>
+function dessineGraph() {
+  const zone = $('zone').value;
+  const mois = Object.keys(stats).sort();
+  const valeurs = mois.map(m => compte(m, zone));
+  const max = Math.max(1, ...valeurs);
+  const sel = $('mois').value;
+  $('graph').innerHTML = mois.map((m, i) =>
+    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${m} : ${valeurs[i]}">
+       <div class="v" style="height:${Math.round(valeurs[i] / max * 100)}%"></div>
+       <span>${m.slice(5)}</span>
