@@ -18,7 +18,10 @@ with urllib.request.urlopen(url) as rep:
 
 premiere = texte.split("\n", 1)[0]
 sep = ";" if premiere.count(";") > premiere.count(",") else ","
-lignes = csv.DictReader(io.StringIO(texte, newline=""), delimiter=sep)
+lignes = list(csv.DictReader(io.StringIO(texte, newline=""), delimiter=sep))
+print("Lignes lues :", len(lignes))
+if lignes:
+    print("Colonnes :", list(lignes[0].keys()))
 
 
 def val(o, noms, sans_code=False):
@@ -37,17 +40,25 @@ def iso(d):
     return d[:10]
 
 
-depuis = (date.today() - timedelta(days=JOURS)).isoformat()
+# Première passe : repérer la date la plus récente du fichier
+dates = [iso(val(o, ["date_inspection", "date_ins", "date"])) for o in lignes]
+dates = [d for d in dates if d]
+recente = max(dates) if dates else date.today().isoformat()
+print("Date la plus récente dans le fichier :", recente)
+
+# On garde JOURS jours à partir de cette date (et non à partir d'aujourd'hui)
+depuis = (date.fromisoformat(recente) - timedelta(days=JOURS)).isoformat()
+print("Période retenue : depuis le", depuis)
+
 resultats = []
 for o in lignes:
-    cp = val(o, ["code_postal", "codepostal"])
     d = iso(val(o, ["date_inspection", "date_ins", "date"]))
     if not d or d < depuis:
         continue
     resultats.append({
         "nom": val(o, ["libelle_etablissement", "app_libelle", "nom", "enseigne"], True) or "(sans nom)",
         "adresse": val(o, ["adresse"], True),
-        "cp": cp,
+        "cp": val(o, ["code_postal", "codepostal"]),
         "commune": val(o, ["libelle_commune", "commune", "ville"], True),
         "date": d,
         "activite": "",
