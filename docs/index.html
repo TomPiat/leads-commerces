@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nouveaux commerces</title>
+<style>
+  body { font: 15px system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; }
+  .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 10px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
+  input { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
+  th { background: #fafbfc; }
+  .info { color: #6b7280; font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nouveaux commerces</h1>
+  <div id="hello" class="hello">Chargement…</div>
+  <input id="filtre" placeholder="Filtrer par nom ou commune">
+  <table>
+    <thead><tr><th>Nom</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="info" class="info"></p>
+</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let liste = [];
+
+function affiche() {
+  const f = document.getElementById('filtre').value.toLowerCase();
+  const lignes = liste.filter(r => !f || (r.nom + ' ' + r.commune).toLowerCase().includes(f));
+  document.getElementById('rows').innerHTML = lignes.slice(0, 500).map(r =>
+    `<tr><td>${esc(r.nom)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`
+  ).join('');
+  document.getElementById('info').textContent = `${lignes.length} résultat(s)` + (lignes.length > 500 ? ' (500 affichés)' : '');
+}
+
+document.getElementById('filtre').addEventListener('input', affiche);
+
+fetch('nouveaux.json')
+  .then(r => r.json())
+  .then(d => {
+    liste = d;
+    document.getElementById('hello').textContent = `Hé Tom, truc de ouf : ${d.length} nouveaux commerces ces 3 derniers jours !`;
+    affiche();
+  })
+  .catch(() => {
+    document.getElementById('hello').textContent = 'Pas encore de données. Lance la mise à jour dans Actions.';
+  });
+</script>
+</body>
+</html>
