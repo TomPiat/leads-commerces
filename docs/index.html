@@ -156,7 +156,7 @@
       <option value="95">95 Val-d'Oise</option>
     </select>
   </div>
-  <p class="aide">Départements : maintiens Ctrl (ou Cmd sur Mac) et clique pour en choisir plusieurs. Sur téléphone, appuie sur un département pour l'ajouter ou le retirer.</p>
+  <p class="aide">Départements : clique sur un département pour l'ajouter ou le retirer de la sélection (pas besoin de Ctrl). « Toute la France » prend tout.</p>
 
   <div class="card" id="carte">
     <div id="graph" class="graph"></div>
@@ -177,6 +177,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const estMauvais = r => /am[ée]liorer|corriger|urgence|insatisfaisant/i.test(r.niveau || '');
+// Affiche une date AAAA-MM-JJ en JJ/MM/AAAA (ou AAAA-MM en MM/AAAA)
+const fr = d => (d || '').split('-').reverse().join('/');
 
 let stats = {};
 let lignes = [];
@@ -202,7 +204,7 @@ function dessineGraph() {
   const max = Math.max(1, ...valeurs);
   const sel = $('mois').value;
   $('graph').innerHTML = mois.map((m, i) =>
-    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${m} : ${valeurs[i]}">` +
+    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${fr(m)} : ${valeurs[i]}">` +
     `<div class="v" style="height:${Math.round(valeurs[i] / max * 100)}%"></div>` +
     `<span>${m.slice(5)}</span></div>`).join('');
 }
@@ -240,7 +242,7 @@ function affiche() {
       (!niv || r.niveau === niv) &&
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
-      `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
+      `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
     const mauvais = (controles || []).filter(estMauvais).length;
     $('hello').textContent = `Hé Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} mauvais.`;
   } else {
@@ -252,8 +254,8 @@ function affiche() {
       (!jour || r.date === jour) &&
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
-      `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
-    $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, deps)} nouveaux commerces en ${$('mois').value} dans ta zone !`;
+      `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
+    $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, deps)} nouveaux commerces en ${fr($('mois').value)} dans ta zone !`;
   }
 
   $('rows').innerHTML = lignesHtml;
@@ -268,7 +270,7 @@ async function chargeMois() {
     lignes = [];
   }
   const jours = [...new Set(lignes.map(r => r.date))].sort().reverse();
-  $('jour').innerHTML = '<option value="">Tous les jours</option>' + jours.map(j => `<option value="${j}">${j}</option>`).join('');
+  $('jour').innerHTML = '<option value="">Tous les jours</option>' + jours.map(j => `<option value="${j}">${fr(j)}</option>`).join('');
   dessineGraph();
   affiche();
 }
@@ -292,7 +294,18 @@ $('graph').addEventListener('click', e => {
   const b = e.target.closest('.barre');
   if (b) { $('mois').value = b.dataset.m; chargeMois(); }
 });
+
+// Un simple clic ajoute ou retire un département (sans Ctrl)
+$('zone').addEventListener('mousedown', e => {
+  if (e.target.tagName === 'OPTION') {
+    e.preventDefault();
+    e.target.selected = !e.target.selected;
+    dessineGraph();
+    affiche();
+  }
+});
 $('zone').addEventListener('change', () => { dessineGraph(); affiche(); });
+
 $('mois').addEventListener('change', chargeMois);
 ['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
 $('filtre').addEventListener('input', affiche);
@@ -303,7 +316,7 @@ fetch('data/stats.json')
   .then(s => {
     stats = s;
     const mois = Object.keys(stats).sort().reverse();
-    $('mois').innerHTML = mois.map(m => `<option value="${m}">${m}</option>`).join('');
+    $('mois').innerHTML = mois.map(m => `<option value="${m}">${fr(m)}</option>`).join('');
     chargeMois();
   })
   .catch(() => {
