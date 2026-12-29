@@ -14,8 +14,8 @@
   select, input, .zone-btn { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; box-sizing: border-box; text-align: left; }
   .zone-btn { cursor: pointer; }
   .zone-box { margin-bottom: 12px; }
-  .panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 10px; background: #fff; border: 1px solid #e3e6ec; border-radius: 7px; padding: 8px 10px; margin-top: 6px; max-height: 280px; overflow-y: auto; }
-  .panel label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .panel { columns: 210px auto; column-gap: 16px; background: #fff; border: 1px solid #e3e6ec; border-radius: 7px; padding: 8px 12px; margin-top: 6px; max-height: 280px; overflow-y: auto; }
+  .panel label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; white-space: nowrap; break-inside: avoid; padding: 2px 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chip { background: #dbeafe; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
   .chip button { border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: #1e40af; padding: 0 2px; }
@@ -132,7 +132,7 @@ function renderZone() {
   $('panel').innerHTML = [['TOUS', 'Toute la France'], ...DEPTS].map(([c, n]) =>
     `<label><input type="checkbox" value="${c}" ${choisis.has(c) ? 'checked' : ''}> ${esc(n)}</label>`).join('');
   $('chips').innerHTML = choisis.size === 0
-    ? '<span class="aide">Aucun département choisi : rien ne s\'affiche.</span>'
+    ? '<span class="aide">Aucun département sélectionné : aucune donnée affichée.</span>'
     : [...choisis].map(c =>
         `<span class="chip">${esc(NOM_ZONE[c] || c)} <button type="button" data-c="${c}" title="Retirer">×</button></span>`).join('');
 }
@@ -202,7 +202,7 @@ function affiche() {
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
     const mauvais = (controles || []).filter(estMauvais).length;
-    $('hello').textContent = `Hé Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} mauvais.`;
+    $('hello').textContent = `Bonjour Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} défavorables.`;
   } else {
     const cat = $('categorie').value;
     const jour = $('jour').value;
@@ -213,7 +213,7 @@ function affiche() {
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
-    $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, deps)} nouveaux commerces en ${fr($('mois').value)} dans ta zone !`;
+    $('hello').textContent = `Bonjour Tom : ${compte($('mois').value, deps)} nouveaux commerces en ${fr($('mois').value)} dans votre zone.`;
   }
 
   $('rows').innerHTML = lignesHtml;
@@ -283,7 +283,7 @@ fetch('data/stats.json')
     chargeMois();
   })
   .catch(() => {
-    $('hello').textContent = 'Pas encore de données. Lance la mise à jour dans Actions.';
+    $('hello').textContent = 'Aucune donnée disponible. Lancer la mise à jour depuis l\'onglet Actions de GitHub.';
   });
 </script>
 </body>
