@@ -9,7 +9,12 @@
   main { max-width: 1000px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 22px; }
   .card { background: #fff; border: 1px solid #e3e6ec; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
-  .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 12px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
+  .bandeaux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .bandeau { border: 3px solid #111; border-radius: 10px; padding: 12px 16px; background: #fff; color: #111; cursor: pointer; }
+  .bandeau.actif { background: #111; color: #fff; }
+  .bandeau .titre { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+  .bandeau .gros { font-size: 28px; font-weight: 800; margin: 2px 0; }
+  .bandeau .detail { font-size: 13px; }
   .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
   select, input, .zone-btn { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; box-sizing: border-box; text-align: left; }
   input[type="checkbox"] { width: auto; margin: 0; padding: 0; }
@@ -20,7 +25,8 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chip { background: #dbeafe; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
   .chip button { border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: #1e40af; padding: 0 2px; }
-  #bloc-mauvais { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 6px; font-size: 14px; cursor: pointer; }
+  #bloc-mauvais { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 10px 14px; font-size: 17px; font-weight: 700; color: #b91c1c; background: #fff5f5; border: 2px solid #b91c1c; border-radius: 8px; cursor: pointer; }
+  #bloc-mauvais input { width: 20px; height: 20px; margin: 0; accent-color: #b91c1c; }
   .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
   .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
   .barre .v { width: 100%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 2px; }
@@ -35,6 +41,7 @@
   .aide { color: #6b7280; font-size: 13px; margin: 8px 0; }
   .pastille { display: inline-block; width: 12px; height: 12px; background: #dcfce7; border: 1px solid #86efac; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
   @media (max-width: 720px) {
+    .bandeaux { grid-template-columns: 1fr; }
     .filtres { grid-template-columns: 1fr; }
     .panel { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(49, auto); }
   }
@@ -43,7 +50,17 @@
 <body>
 <main>
   <h1>Commerces et contrôles</h1>
-  <div id="hello" class="hello">Chargement…</div>
+
+  <div class="bandeaux">
+    <div class="bandeau" id="bandeauNew">
+      <div class="titre">Nouveaux commerces</div>
+      <div id="txtNew">Chargement…</div>
+    </div>
+    <div class="bandeau" id="bandeauCtrl">
+      <div class="titre">Contrôles sanitaires</div>
+      <div id="txtCtrl">Chargement…</div>
+    </div>
+  </div>
 
   <div class="filtres">
     <select id="mode">
@@ -190,6 +207,27 @@ function dessineGraph() {
     `<span>${m.slice(5)}</span></div>`).join('');
 }
 
+// Les deux encadrés du haut : chiffres de la zone choisie, et encadré actif
+function majBandeaux() {
+  const deps = depsDe();
+  const mois = $('mois').value;
+  const nb = compte(mois, deps);
+  const nbNouv = refVisite ? lignes.filter(r => dansZone(r.cp, deps) && r.date >= refVisite).length : 0;
+  $('txtNew').innerHTML =
+    `<div class="gros">${nb}</div>` +
+    `<div class="detail">nouveaux commerces en ${fr(mois)}${refVisite ? ` · ${nbNouv} depuis ta dernière visite` : ''}</div>`;
+
+  const ctZone = (controles || []).filter(r => dansZone(r.cp, deps));
+  const mauvais = ctZone.filter(estMauvais).length;
+  const ctNouv = refVisite ? ctZone.filter(r => r.date >= refVisite).length : 0;
+  $('txtCtrl').innerHTML =
+    `<div class="gros">${mauvais}</div>` +
+    `<div class="detail">contrôles défavorables sur ${ctZone.length} (un an)${refVisite ? ` · ${ctNouv} nouveaux depuis ta dernière visite` : ''}</div>`;
+
+  $('bandeauNew').classList.toggle('actif', $('mode').value === 'new');
+  $('bandeauCtrl').classList.toggle('actif', $('mode').value === 'ctrl');
+}
+
 function majVue() {
   const ctrl = $('mode').value === 'ctrl';
   $('carte').style.display = ctrl ? 'none' : '';
@@ -225,8 +263,6 @@ function affiche() {
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
-    const mauvais = (controles || []).filter(estMauvais).length;
-    $('hello').textContent = `Bonjour Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} défavorables.`;
   } else {
     const cat = $('categorie').value;
     const jour = $('jour').value;
@@ -237,11 +273,11 @@ function affiche() {
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr class="${refVisite && r.date >= refVisite ? 'nouveau' : ''}"><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
-    $('hello').textContent = `Bonjour Tom : ${compte($('mois').value, deps)} nouveaux commerces en ${fr($('mois').value)} dans votre zone.`;
   }
 
   $('rows').innerHTML = lignesHtml;
   $('info').textContent = `${l.length} résultat(s)` + (l.length > 500 ? ' (500 affichés)' : '');
+  majBandeaux();
 }
 
 async function chargeMois() {
@@ -272,6 +308,14 @@ $('mode').addEventListener('change', () => {
   majVue();
   if ($('mode').value === 'ctrl') chargeControles(); else affiche();
 });
+$('bandeauNew').addEventListener('click', () => {
+  $('mode').value = 'new';
+  $('mode').dispatchEvent(new Event('change'));
+});
+$('bandeauCtrl').addEventListener('click', () => {
+  $('mode').value = 'ctrl';
+  $('mode').dispatchEvent(new Event('change'));
+});
 $('graph').addEventListener('click', e => {
   const b = e.target.closest('.barre');
   if (b) { $('mois').value = b.dataset.m; chargeMois(); }
@@ -301,6 +345,7 @@ majVue();
 $('legende').innerHTML = refVisite
   ? `<span class="pastille"></span>Vert : créé depuis ta dernière visite (depuis le ${fr(refVisite)}).`
   : `<span class="pastille"></span>Première visite sur cet appareil : rien n'est mis en évidence pour l'instant.`;
+chargeControles();
 fetch('data/stats.json')
   .then(r => r.json())
   .then(s => {
@@ -310,7 +355,7 @@ fetch('data/stats.json')
     chargeMois();
   })
   .catch(() => {
-    $('hello').textContent = 'Aucune donnée disponible. Lancer la mise à jour depuis l\'onglet Actions de GitHub.';
+    $('txtNew').textContent = 'Aucune donnée disponible. Lancer la mise à jour depuis l\'onglet Actions de GitHub.';
   });
 </script>
 </body>
