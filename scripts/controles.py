@@ -7,7 +7,6 @@ from pathlib import Path
 import urllib.request
 
 DATASET = "5593aab9c751df35d8a453ba"
-DEPARTEMENTS = ["37", "36", "41", "49", "72", "86", "18"]
 JOURS = 365
 
 with urllib.request.urlopen(f"https://www.data.gouv.fr/api/1/datasets/{DATASET}/") as rep:
@@ -43,9 +42,6 @@ depuis = (date.today() - timedelta(days=JOURS)).isoformat()
 resultats = []
 for o in lignes:
     cp = val(o, ["code_postal", "codepostal"])
-    code = val(o, ["insee", "code_commune", "codecommune"])
-    if not any(cp.startswith(d) or code.startswith(d) for d in DEPARTEMENTS):
-        continue
     d = iso(val(o, ["date_inspection", "date_ins", "date"]))
     if not d or d < depuis:
         continue
