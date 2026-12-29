@@ -5,13 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Commerces et contrôles</title>
 <style>
+  /* Couleur principale : à remplacer par le vert exact d'Assyscom (code hexadécimal) */
+  :root { --assy: #0f7a3c; --assy-clair: #e6f4ec; }
   body { font: 15px system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
   main { max-width: 1000px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 22px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
   .card { background: #fff; border: 1px solid #e3e6ec; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .bandeaux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-  .bandeau { border: 3px solid #111; border-radius: 10px; padding: 12px 16px; background: #fff; color: #111; cursor: pointer; }
-  .bandeau.actif { background: #111; color: #fff; }
+  .bandeau { border: 3px solid var(--assy); border-radius: 10px; padding: 12px 16px; background: #fff; color: #1d2330; cursor: pointer; }
+  .bandeau.actif { background: var(--assy); color: #fff; }
   .bandeau .titre { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
   .bandeau .gros { font-size: 28px; font-weight: 800; margin: 2px 0; }
   .bandeau .detail { font-size: 13px; }
@@ -23,8 +26,8 @@
   .panel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(25, auto); grid-auto-flow: column; gap: 4px 12px; background: #fff; border: 1px solid #e3e6ec; border-radius: 7px; padding: 8px 12px; margin-top: 6px; }
   .panel label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { background: #dbeafe; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
-  .chip button { border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: #1e40af; padding: 0 2px; }
+  .chip { background: var(--assy-clair); border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+  .chip button { border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: var(--assy); padding: 0 2px; }
   #bloc-mauvais { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 10px 14px; font-size: 17px; font-weight: 700; color: #b91c1c; background: #fff5f5; border: 2px solid #b91c1c; border-radius: 8px; cursor: pointer; }
   #bloc-mauvais input { width: 20px; height: 20px; margin: 0; accent-color: #b91c1c; }
   .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
@@ -35,11 +38,21 @@
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
   th { background: #fafbfc; }
-  tr.nouveau td { background: #dcfce7; }
+  tr.nouveau td { background: var(--assy-clair); }
   .mauvais { color: #b91c1c; font-weight: 600; }
   .info { color: #6b7280; font-size: 13px; margin-top: 10px; }
   .aide { color: #6b7280; font-size: 13px; margin: 8px 0; }
-  .pastille { display: inline-block; width: 12px; height: 12px; background: #dcfce7; border: 1px solid #86efac; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .pastille { display: inline-block; width: 12px; height: 12px; background: var(--assy-clair); border: 1px solid var(--assy); border-radius: 3px; vertical-align: middle; margin-right: 6px; }
+  .plus { padding: 0 8px; border: 1px solid var(--assy); background: #fff; color: var(--assy); font-weight: 700; border-radius: 6px; cursor: pointer; font-size: 16px; line-height: 22px; }
+  .ligne { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ligne input { flex: 1; min-width: 220px; }
+  .ligne button { padding: 8px 12px; border: 1px solid var(--assy); background: var(--assy); color: #fff; border-radius: 7px; cursor: pointer; font: inherit; }
+  .ligne button.secondaire { background: #fff; color: var(--assy); }
+  #tournee-liste ul, #tournee-res ol { margin: 6px 0; padding-left: 20px; font-size: 14px; }
+  #tournee-liste li, #tournee-res li { margin: 3px 0; }
+  .retirer { border: none; background: none; color: #b91c1c; font-size: 16px; cursor: pointer; padding: 0 4px; }
+  .resume { font-weight: 700; margin: 10px 0 6px; }
+  #tournee-res a { display: inline-block; margin: 4px 8px 4px 0; color: var(--assy); font-weight: 600; }
   @media (max-width: 720px) {
     .bandeaux { grid-template-columns: 1fr; }
     .filtres { grid-template-columns: 1fr; }
@@ -102,6 +115,18 @@
     <div class="info">Clique sur une barre pour ouvrir ce mois.</div>
   </div>
 
+  <div class="card" id="tournee">
+    <h2>Ma tournée</h2>
+    <div class="ligne">
+      <input id="depart" placeholder="Ton adresse de départ (ex : 12 rue ..., Tours)">
+      <button type="button" id="calc">Calculer l'ordre</button>
+      <button type="button" id="vider" class="secondaire">Vider la tournée</button>
+    </div>
+    <div id="tournee-liste"></div>
+    <div id="tournee-res"></div>
+    <p class="aide">Ajoute des arrêts avec le bouton + dans la liste. L'ordre et les distances sont des estimations à vol d'oiseau (× 1,3 pour la route, 25 km/h en moyenne, 10 min par arrêt). Le lien Google Maps donne l'itinéraire réel.</p>
+  </div>
+
   <p class="aide">Activité : code NAF (56 = restauration, 47 = commerce de détail, 96 = coiffure et beauté…). Un contrôle « à améliorer » ou « à corriger » est un mauvais résultat.</p>
   <p id="legende" class="info"></p>
 
@@ -118,6 +143,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const estMauvais = r => /am[ée]liorer|corriger|urgence|insatisfaisant/i.test(r.niveau || '');
 // Affiche une date AAAA-MM-JJ en JJ/MM/AAAA (ou AAAA-MM en MM/AAAA)
 const fr = d => (d || '').split('-').reverse().join('/');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const adresseDe = r => `${r.adresse}, ${r.cp} ${r.commune}`;
+
+// Lecture/écriture du navigateur, sans planter si indisponible
+function lire(cle, defaut) {
+  try { const v = localStorage.getItem(cle); return v === null ? defaut : JSON.parse(v); } catch (e) { return defaut; }
+}
+function ecrire(cle, valeur) {
+  try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) {}
+}
 
 // Mémorise la date de la visite précédente (sur cet appareil) pour repérer les nouveautés
 const AUJ = new Date().toLocaleDateString('sv-SE');
@@ -160,6 +195,8 @@ let stats = {};
 let lignes = [];
 let controles = null;
 let choisis = new Set(['37', '36', '41', '49', '72', '86', '18']);
+let dernieresLignes = [];
+let tournee = lire('tournee', []);
 
 // null = toute la France ; sinon la liste des codes choisis
 function depsDe() {
@@ -231,6 +268,7 @@ function majBandeaux() {
 function majVue() {
   const ctrl = $('mode').value === 'ctrl';
   $('carte').style.display = ctrl ? 'none' : '';
+  $('tournee').style.display = ctrl ? 'none' : '';
   $('mois').style.display = ctrl ? 'none' : '';
   $('jour').style.display = ctrl ? 'none' : '';
   $('categorie').style.display = ctrl ? 'none' : '';
@@ -239,7 +277,7 @@ function majVue() {
   $('legende').style.display = ctrl ? 'none' : '';
   $('entete').innerHTML = ctrl
     ? '<th>Nom</th><th>Niveau d\'hygiène</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Contrôlé le</th>'
-    : '<th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
+    : '<th></th><th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
 }
 
 // Le code postal commence par le numéro du département ; la Corse a des CP en 20
@@ -271,8 +309,9 @@ function affiche() {
       (!cat || (r.activite || '').startsWith(cat)) &&
       (!jour || r.date === jour) &&
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
-    lignesHtml = l.slice(0, 500).map(r =>
-      `<tr class="${refVisite && r.date >= refVisite ? 'nouveau' : ''}"><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
+    dernieresLignes = l.slice(0, 500);
+    lignesHtml = dernieresLignes.map((r, k) =>
+      `<tr class="${refVisite && r.date >= refVisite ? 'nouveau' : ''}"><td><button type="button" class="plus" data-k="${k}" title="Ajouter à la tournée">+</button></td><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
   }
 
   $('rows').innerHTML = lignesHtml;
@@ -303,6 +342,104 @@ async function chargeControles() {
   }
   affiche();
 }
+
+// ---------- Ma tournée ----------
+
+function renderTournee() {
+  $('tournee-liste').innerHTML = tournee.length
+    ? '<ul>' + tournee.map((r, k) =>
+        `<li>${esc(r.nom)} — ${esc(adresseDe(r))} <button type="button" class="retirer" data-k="${k}" title="Retirer">×</button></li>`).join('') + '</ul>'
+    : '<p class="aide">Aucun arrêt pour l\'instant. Clique sur + à côté d\'un commerce dans la liste.</p>';
+}
+
+function sauveTournee() {
+  ecrire('tournee', tournee);
+}
+
+// Adresse → coordonnées [longitude, latitude], avec la Base Adresse Nationale (gratuite)
+async function geocode(texte) {
+  try {
+    const rep = await fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' + encodeURIComponent(texte));
+    const j = await rep.json();
+    const f = j.features && j.features[0];
+    return f ? { c: f.geometry.coordinates, label: f.properties.label } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Distance à vol d'oiseau en km entre deux points [lon, lat]
+function km(a, b) {
+  const R = 6371, t = x => x * Math.PI / 180;
+  const dLat = t(b[1] - a[1]), dLon = t(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a[1])) * Math.cos(t(b[1])) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+async function calculer() {
+  const res = $('tournee-res');
+  if (tournee.length === 0) { res.innerHTML = '<p class="aide">Ajoute d\'abord des arrêts.</p>'; return; }
+  const departTxt = $('depart').value.trim() || 'Tours';
+  ecrire('depart', departTxt);
+  res.innerHTML = '<p class="aide">Calcul en cours…</p>';
+  $('calc').disabled = true;
+
+  const dep = await geocode(departTxt);
+  if (!dep) {
+    res.innerHTML = '<p class="aide">Adresse de départ introuvable. Essaie avec plus de détails (numéro, rue, ville).</p>';
+    $('calc').disabled = false;
+    return;
+  }
+
+  const pts = [], introuvables = [];
+  for (const r of tournee) {
+    const g = await geocode(adresseDe(r));
+    if (g) pts.push({ r, c: g.c, txt: adresseDe(r) }); else introuvables.push(r.nom);
+    await sleep(120);
+  }
+
+  // Ordre : à chaque fois, le commerce le plus proche de la position actuelle
+  const ordre = [];
+  let courant = dep.c;
+  const reste = [...pts];
+  let totalVol = 0;
+  while (reste.length) {
+    let bi = 0, bd = Infinity;
+    reste.forEach((p, i) => { const d = km(courant, p.c); if (d < bd) { bd = d; bi = i; } });
+    const p = reste.splice(bi, 1)[0];
+    p.d = bd;
+    totalVol += bd;
+    ordre.push(p);
+    courant = p.c;
+  }
+
+  const kmRoute = totalVol * 1.3;
+  const minutes = Math.round(kmRoute / 25 * 60 + ordre.length * 10);
+
+  // Liens Google Maps : tranches de 10 points (départ compris), avec le dernier point repris au début de la tranche suivante
+  const points = [departTxt, ...ordre.map(p => p.txt)];
+  const liens = [];
+  for (let i = 0; i < points.length - 1; i += 9) {
+    const seg = points.slice(i, Math.min(i + 10, points.length));
+    const origine = seg[0], destination = seg[seg.length - 1], etapes = seg.slice(1, -1);
+    let url = 'https://www.google.com/maps/dir/?api=1&travelmode=driving'
+      + '&origin=' + encodeURIComponent(origine)
+      + '&destination=' + encodeURIComponent(destination);
+    if (etapes.length) url += '&waypoints=' + etapes.map(encodeURIComponent).join('|');
+    liens.push(url);
+  }
+
+  res.innerHTML =
+    `<div class="resume">Ordre optimisé : ${ordre.length} arrêt(s) · ${kmRoute.toFixed(1)} km (estimé) · environ ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} (conduite + 10 min par arrêt)</div>` +
+    '<ol>' + ordre.map(p =>
+      `<li>${esc(p.r.nom)} — ${esc(p.txt)} <span class="aide">(${p.d.toFixed(1)} km à vol d'oiseau depuis l'arrêt précédent)</span></li>`).join('') + '</ol>' +
+    (liens.length ? '<div>' + liens.map((u, k) =>
+      `<a href="${u}" target="_blank" rel="noopener">Itinéraire Google Maps ${liens.length > 1 ? k + 1 : ''}</a>`).join('') + '</div>' : '') +
+    (introuvables.length ? `<p class="aide">Adresses introuvables (non incluses) : ${esc(introuvables.join(', '))}</p>` : '');
+  $('calc').disabled = false;
+}
+
+// ---------- Événements ----------
 
 $('mode').addEventListener('change', () => {
   majVue();
@@ -336,11 +473,41 @@ $('chips').addEventListener('click', e => {
   if (b) changeZone(b.dataset.c, false);
 });
 
+// Bouton + : ajoute le commerce à la tournée (sans doublon)
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('button.plus');
+  if (!b) return;
+  const r = dernieresLignes[+b.dataset.k];
+  if (r && !tournee.some(t => t.nom === r.nom && t.adresse === r.adresse && t.cp === r.cp)) {
+    tournee.push(r);
+    sauveTournee();
+    renderTournee();
+  }
+});
+// Croix dans la tournée : retire l'arrêt
+$('tournee-liste').addEventListener('click', e => {
+  const b = e.target.closest('button.retirer');
+  if (!b) return;
+  tournee.splice(+b.dataset.k, 1);
+  sauveTournee();
+  renderTournee();
+  $('tournee-res').innerHTML = '';
+});
+$('calc').addEventListener('click', calculer);
+$('vider').addEventListener('click', () => {
+  tournee = [];
+  sauveTournee();
+  renderTournee();
+  $('tournee-res').innerHTML = '';
+});
+
 $('mois').addEventListener('change', chargeMois);
 ['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
 $('filtre').addEventListener('input', affiche);
 
+$('depart').value = lire('depart', 'Tours');
 renderZone();
+renderTournee();
 majVue();
 $('legende').innerHTML = refVisite
   ? `<span class="pastille"></span>Vert : créé depuis ta dernière visite (depuis le ${fr(refVisite)}).`
