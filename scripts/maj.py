@@ -7,8 +7,8 @@ import urllib.request
 from datetime import date, timedelta
 
 KEY = os.environ["INSEE_KEY"]
-DEPARTEMENTS = ["37", "72", "41"]
-JOURS = 30
+DEPARTEMENTS = ["37", "36", "41", "49", "72", "86", "18"]
+JOURS = 3
 
 aujourdhui = date.today()
 depuis = (aujourdhui - timedelta(days=JOURS)).isoformat()
@@ -54,7 +54,7 @@ while True:
             "siret": e.get("siret") or "",
         })
     print(f"Page débutant à {debut} : {len(etabs)} établissements lus, {len(resultats)} retenus jusqu'ici")
-    if len(etabs) < 1000 or debut >= 50000:
+    if len(etabs) < 1000 or debut >= 9000:
         break
     debut += 1000
     time.sleep(2)
