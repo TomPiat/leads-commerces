@@ -12,15 +12,15 @@
   .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 12px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
   .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
   select, input, .zone-btn { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; box-sizing: border-box; text-align: left; }
+  input[type="checkbox"] { width: auto; margin: 0; padding: 0; }
   .zone-btn { cursor: pointer; }
   .zone-box { margin-bottom: 12px; }
-  /* Grille remplie colonne par colonne : 4 colonnes de 25 lignes (97 entrées) */
   .panel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(25, auto); grid-auto-flow: column; gap: 4px 12px; background: #fff; border: 1px solid #e3e6ec; border-radius: 7px; padding: 8px 12px; margin-top: 6px; }
   .panel label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .panel input { width: auto; margin: 0; flex: 0 0 auto; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chip { background: #dbeafe; border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
   .chip button { border: none; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: #1e40af; padding: 0 2px; }
+  #bloc-mauvais { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 6px; font-size: 14px; cursor: pointer; }
   .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
   .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
   .barre .v { width: 100%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 2px; }
@@ -29,9 +29,11 @@
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
   th { background: #fafbfc; }
+  tr.nouveau td { background: #dcfce7; }
   .mauvais { color: #b91c1c; font-weight: 600; }
   .info { color: #6b7280; font-size: 13px; margin-top: 10px; }
   .aide { color: #6b7280; font-size: 13px; margin: 8px 0; }
+  .pastille { display: inline-block; width: 12px; height: 12px; background: #dcfce7; border: 1px solid #86efac; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
   @media (max-width: 720px) {
     .filtres { grid-template-columns: 1fr; }
     .panel { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(49, auto); }
@@ -76,13 +78,15 @@
     <div id="chips" class="chips"></div>
   </div>
 
+  <label style="display:none" id="bloc-mauvais"><input type="checkbox" id="mauvais"> Mauvais contrôles seulement</label>
+
   <div class="card" id="carte">
     <div id="graph" class="graph"></div>
     <div class="info">Clique sur une barre pour ouvrir ce mois.</div>
   </div>
 
-  <label style="display:none" id="bloc-mauvais"><input type="checkbox" id="mauvais"> Mauvais contrôles seulement</label>
   <p class="aide">Activité : code NAF (56 = restauration, 47 = commerce de détail, 96 = coiffure et beauté…). Un contrôle « à améliorer » ou « à corriger » est un mauvais résultat.</p>
+  <p id="legende" class="info"></p>
 
   <table>
     <thead><tr id="entete"></tr></thead>
@@ -97,6 +101,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const estMauvais = r => /am[ée]liorer|corriger|urgence|insatisfaisant/i.test(r.niveau || '');
 // Affiche une date AAAA-MM-JJ en JJ/MM/AAAA (ou AAAA-MM en MM/AAAA)
 const fr = d => (d || '').split('-').reverse().join('/');
+
+// Mémorise la date de la visite précédente (sur cet appareil) pour repérer les nouveautés
+const AUJ = new Date().toLocaleDateString('sv-SE');
+let refVisite = null;
+try {
+  const derniere = localStorage.getItem('dernVisite');
+  if (derniere !== AUJ) {
+    if (derniere) localStorage.setItem('refVisite', derniere);
+    localStorage.setItem('dernVisite', AUJ);
+  }
+  refVisite = localStorage.getItem('refVisite');
+} catch (e) {
+  refVisite = null;
+}
 
 const DEPTS = [
   ['01','01 Ain'], ['02','02 Aisne'], ['03','03 Allier'], ['04','04 Alpes-de-Haute-Provence'], ['05','05 Hautes-Alpes'],
@@ -180,6 +198,7 @@ function majVue() {
   $('categorie').style.display = ctrl ? 'none' : '';
   $('niveau').style.display = ctrl ? '' : 'none';
   $('bloc-mauvais').style.display = ctrl ? '' : 'none';
+  $('legende').style.display = ctrl ? 'none' : '';
   $('entete').innerHTML = ctrl
     ? '<th>Nom</th><th>Niveau d\'hygiène</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Contrôlé le</th>'
     : '<th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
@@ -217,7 +236,7 @@ function affiche() {
       (!jour || r.date === jour) &&
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
-      `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
+      `<tr class="${refVisite && r.date >= refVisite ? 'nouveau' : ''}"><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(fr(r.date))}</td></tr>`).join('');
     $('hello').textContent = `Bonjour Tom : ${compte($('mois').value, deps)} nouveaux commerces en ${fr($('mois').value)} dans votre zone.`;
   }
 
@@ -279,6 +298,9 @@ $('filtre').addEventListener('input', affiche);
 
 renderZone();
 majVue();
+$('legende').innerHTML = refVisite
+  ? `<span class="pastille"></span>Vert : créé depuis ta dernière visite (depuis le ${fr(refVisite)}).`
+  : `<span class="pastille"></span>Première visite sur cet appareil : rien n'est mis en évidence pour l'instant.`;
 fetch('data/stats.json')
   .then(r => r.json())
   .then(s => {
