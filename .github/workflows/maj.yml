@@ -1,0 +1,29 @@
+name: Mise à jour nouveaux commerces
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lancer le programme
+        env:
+          INSEE_KEY: ${{ secrets.INSEE_KEY }}
+        run: python scripts/maj.py
+      - name: Sauvegarder le résultat
+        run: |
+          git config user.name "maj-auto"
+          git config user.email "maj-auto@users.noreply.github.com"
+          git add docs/nouveaux.json
+          git commit -m "Mise à jour des nouveaux commerces" || echo "Rien de nouveau"
+          git push
