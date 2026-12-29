@@ -12,6 +12,8 @@
   .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 12px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
   .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
   select, input { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; box-sizing: border-box; }
+  .zones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; background: #fff; border: 1px solid #e3e6ec; border-radius: 7px; padding: 8px 10px; }
+  .zones label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
   .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
   .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
   .barre .v { width: 100%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 2px; }
@@ -36,17 +38,6 @@
       <option value="new">Nouveaux commerces</option>
       <option value="ctrl">Contrôles sanitaires</option>
     </select>
-    <select id="zone">
-      <option value="AUTOUR">7 départements autour de Tours</option>
-      <option value="TOUS">Toute la France</option>
-      <option value="37">37 Indre-et-Loire</option>
-      <option value="36">36 Indre</option>
-      <option value="41">41 Loir-et-Cher</option>
-      <option value="49">49 Maine-et-Loire</option>
-      <option value="72">72 Sarthe</option>
-      <option value="86">86 Vienne</option>
-      <option value="18">18 Cher</option>
-    </select>
     <select id="mois"></select>
     <select id="jour"><option value="">Tous les jours</option></select>
     <select id="categorie">
@@ -67,6 +58,16 @@
       <option value="A corriger de manière urgente">A corriger de manière urgente</option>
     </select>
     <input id="filtre" placeholder="Nom ou commune">
+    <div class="zones">
+      <label><input type="checkbox" class="dep" value="37" checked> 37 Indre-et-Loire</label>
+      <label><input type="checkbox" class="dep" value="36" checked> 36 Indre</label>
+      <label><input type="checkbox" class="dep" value="41" checked> 41 Loir-et-Cher</label>
+      <label><input type="checkbox" class="dep" value="49" checked> 49 Maine-et-Loire</label>
+      <label><input type="checkbox" class="dep" value="72" checked> 72 Sarthe</label>
+      <label><input type="checkbox" class="dep" value="86" checked> 86 Vienne</label>
+      <label><input type="checkbox" class="dep" value="18" checked> 18 Cher</label>
+      <label><input type="checkbox" id="tous"> Toute la France</label>
+    </div>
   </div>
 
   <div class="card" id="carte">
@@ -85,7 +86,6 @@
 </main>
 
 <script>
-const AUTOUR = ['37', '36', '41', '49', '72', '86', '18'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const estMauvais = r => /am[ée]liorer|corriger|urgence|insatisfaisant/i.test(r.niveau || '');
@@ -94,23 +94,22 @@ let stats = {};
 let lignes = [];
 let controles = null;
 
-function depsDe(zone) {
-  if (zone === 'TOUS') return null;
-  if (zone === 'AUTOUR') return AUTOUR;
-  return [zone];
+// Retourne null si "Toute la France", sinon la liste des départements cochés
+function depsDe() {
+  if ($('tous').checked) return null;
+  return [...document.querySelectorAll('.dep:checked')].map(c => c.value);
 }
 
-function compte(mois, zone) {
+function compte(mois, deps) {
   const d = stats[mois] || {};
-  const deps = depsDe(zone);
   if (!deps) return Object.values(d).reduce((a, b) => a + b, 0);
   return deps.reduce((a, k) => a + (d[k] || 0), 0);
 }
 
 function dessineGraph() {
-  const zone = $('zone').value;
+  const deps = depsDe();
   const mois = Object.keys(stats).sort();
-  const valeurs = mois.map(m => compte(m, zone));
+  const valeurs = mois.map(m => compte(m, deps));
   const max = Math.max(1, ...valeurs);
   const sel = $('mois').value;
   $('graph').innerHTML = mois.map((m, i) =>
@@ -133,7 +132,7 @@ function majVue() {
 }
 
 function affiche() {
-  const deps = depsDe($('zone').value);
+  const deps = depsDe();
   const f = $('filtre').value.toLowerCase();
   let l, lignesHtml;
 
@@ -148,7 +147,7 @@ function affiche() {
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
     const mauvais = (controles || []).filter(estMauvais).length;
-    $('hello').textContent = `Hé Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} mauvais en France.`;
+    $('hello').textContent = `Hé Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} mauvais.`;
   } else {
     const cat = $('categorie').value;
     const jour = $('jour').value;
@@ -159,7 +158,7 @@ function affiche() {
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
-    $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, $('zone').value)} nouveaux commerces en ${$('mois').value} dans ta zone !`;
+    $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, deps)} nouveaux commerces en ${$('mois').value} dans ta zone !`;
   }
 
   $('rows').innerHTML = lignesHtml;
@@ -198,7 +197,11 @@ $('graph').addEventListener('click', e => {
   const b = e.target.closest('.barre');
   if (b) { $('mois').value = b.dataset.m; chargeMois(); }
 });
-$('zone').addEventListener('change', () => { dessineGraph(); affiche(); });
+document.querySelectorAll('.dep').forEach(c => c.addEventListener('change', () => {
+  $('tous').checked = false;
+  dessineGraph(); affiche();
+}));
+$('tous').addEventListener('change', () => { dessineGraph(); affiche(); });
 $('mois').addEventListener('change', chargeMois);
 ['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
 $('filtre').addEventListener('input', affiche);
