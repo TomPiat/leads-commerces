@@ -59,6 +59,13 @@
       <option value="43">Bâtiment et travaux</option>
       <option value="86">Santé</option>
     </select>
+    <select id="niveau">
+      <option value="">Tous les niveaux</option>
+      <option value="Très satisfaisant">Très satisfaisant</option>
+      <option value="Satisfaisant">Satisfaisant</option>
+      <option value="A améliorer">A améliorer</option>
+      <option value="A corriger de manière urgente">A corriger de manière urgente</option>
+    </select>
     <input id="filtre" placeholder="Nom ou commune">
   </div>
 
@@ -118,6 +125,7 @@ function majVue() {
   $('mois').style.display = ctrl ? 'none' : '';
   $('jour').style.display = ctrl ? 'none' : '';
   $('categorie').style.display = ctrl ? 'none' : '';
+  $('niveau').style.display = ctrl ? '' : 'none';
   $('bloc-mauvais').style.display = ctrl ? '' : 'none';
   $('entete').innerHTML = ctrl
     ? '<th>Nom</th><th>Niveau d\'hygiène</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Contrôlé le</th>'
@@ -131,9 +139,11 @@ function affiche() {
 
   if ($('mode').value === 'ctrl') {
     const seulMauvais = $('mauvais').checked;
+    const niv = $('niveau').value;
     l = (controles || []).filter(r =>
       (!deps || deps.includes((r.cp || '').slice(0, 2))) &&
       (!seulMauvais || estMauvais(r)) &&
+      (!niv || r.niveau === niv) &&
       (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
     lignesHtml = l.slice(0, 500).map(r =>
       `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
@@ -190,7 +200,7 @@ $('graph').addEventListener('click', e => {
 });
 $('zone').addEventListener('change', () => { dessineGraph(); affiche(); });
 $('mois').addEventListener('change', chargeMois);
-['jour', 'categorie', 'mauvais'].forEach(id => $(id).addEventListener('change', affiche));
+['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
 $('filtre').addEventListener('input', affiche);
 
 majVue();
