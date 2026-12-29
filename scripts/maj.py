@@ -20,7 +20,7 @@ for dep in DEPARTEMENTS:
         q = (f"etatAdministratifEtablissement:A AND "
              f"dateCreationEtablissement:[{depuis} TO {jusqu_a}] AND "
              f"codeCommuneEtablissement:{dep}*")
-                params = urllib.parse.urlencode({"q": q, "nombre": 1000, "debut": debut}, quote_via=urllib.parse.quote)
+        params = urllib.parse.urlencode({"q": q, "nombre": 1000, "debut": debut}, quote_via=urllib.parse.quote)
         req = urllib.request.Request(
             "https://api.insee.fr/api-sirene/3.11/siret?" + params,
             headers={"X-INSEE-Api-Key-Integration": KEY, "Accept": "application/json"},
