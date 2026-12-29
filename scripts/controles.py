@@ -1,7 +1,6 @@
 import csv
 import io
 import json
-import os
 from datetime import date, timedelta
 from pathlib import Path
 import urllib.request
@@ -19,7 +18,7 @@ with urllib.request.urlopen(url) as rep:
 
 premiere = texte.split("\n", 1)[0]
 sep = ";" if premiere.count(";") > premiere.count(",") else ","
-lignes = csv.DictReader(io.StringIO(texte), delimiter=sep)
+lignes = csv.DictReader(io.StringIO(texte, newline=""), delimiter=sep)
 
 
 def val(o, noms, sans_code=False):
