@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nouveaux commerces</title>
+<title>Commerces et contrôles</title>
 <style>
   body { font: 15px system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1d2330; }
   main { max-width: 1000px; margin: 0 auto; padding: 16px; }
@@ -11,7 +11,7 @@
   .card { background: #fff; border: 1px solid #e3e6ec; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .hello { background: #dcfce7; border: 1px solid #86efac; border-radius: 12px; padding: 12px 16px; font-weight: 600; margin-bottom: 12px; }
   .filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
-  select, input { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; }
+  select, input { width: 100%; padding: 8px 10px; border: 1px solid #e3e6ec; border-radius: 7px; font: inherit; background: #fff; box-sizing: border-box; }
   .graph { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
   .barre { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; cursor: pointer; }
   .barre .v { width: 100%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 2px; }
@@ -20,21 +20,22 @@
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
   th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; vertical-align: top; }
   th { background: #fafbfc; }
+  .mauvais { color: #b91c1c; font-weight: 600; }
   .info { color: #6b7280; font-size: 13px; margin-top: 10px; }
+  .aide { color: #6b7280; font-size: 13px; margin: 8px 0; }
   @media (max-width: 720px) { .filtres { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>Nouveaux commerces</h1>
+  <h1>Commerces et contrôles</h1>
   <div id="hello" class="hello">Chargement…</div>
 
-  <div class="card">
-    <div id="graph" class="graph"></div>
-    <div class="info">Clique sur une barre pour ouvrir ce mois. Les barres comptent les créations de la zone choisie.</div>
-  </div>
-
   <div class="filtres">
+    <select id="mode">
+      <option value="new">Nouveaux commerces</option>
+      <option value="ctrl">Contrôles sanitaires</option>
+    </select>
     <select id="zone">
       <option value="AUTOUR">7 départements autour de Tours</option>
       <option value="TOUS">Toute la France</option>
@@ -61,18 +62,30 @@
     <input id="filtre" placeholder="Nom ou commune">
   </div>
 
+  <div class="card" id="carte">
+    <div id="graph" class="graph"></div>
+    <div class="info">Clique sur une barre pour ouvrir ce mois.</div>
+  </div>
+
+  <label style="display:none" id="bloc-mauvais"><input type="checkbox" id="mauvais"> Mauvais contrôles seulement</label>
+  <p class="aide">Activité : code NAF (56 = restauration, 47 = commerce de détail, 96 = coiffure et beauté…). Un contrôle « à améliorer » ou « à corriger » est un mauvais résultat.</p>
+
   <table>
-    <thead><tr><th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th></tr></thead>
+    <thead><tr id="entete"></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p id="info" class="info"></p>
 </main>
+
 <script>
 const AUTOUR = ['37', '36', '41', '49', '72', '86', '18'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const estMauvais = r => /am[ée]liorer|corriger|urgence|insatisfaisant/i.test(r.niveau || '');
+
 let stats = {};
 let lignes = [];
+let controles = null;
 
 function depsDe(zone) {
   if (zone === 'TOUS') return null;
@@ -94,33 +107,59 @@ function dessineGraph() {
   const max = Math.max(1, ...valeurs);
   const sel = $('mois').value;
   $('graph').innerHTML = mois.map((m, i) =>
-    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${m} : ${valeurs[i]}">
-       <div class="v" style="height:${Math.round(valeurs[i] / max * 100)}%"></div>
-       <span>${m.slice(5)}</span>
-            </div>`).join('');
+    `<div class="barre ${m === sel ? 'actif' : ''}" data-m="${m}" title="${m} : ${valeurs[i]}">` +
+    `<div class="v" style="height:${Math.round(valeurs[i] / max * 100)}%"></div>` +
+    `<span>${m.slice(5)}</span></div>`).join('');
+}
+
+function majVue() {
+  const ctrl = $('mode').value === 'ctrl';
+  $('carte').style.display = ctrl ? 'none' : '';
+  $('mois').style.display = ctrl ? 'none' : '';
+  $('jour').style.display = ctrl ? 'none' : '';
+  $('categorie').style.display = ctrl ? 'none' : '';
+  $('bloc-mauvais').style.display = ctrl ? '' : 'none';
+  $('entete').innerHTML = ctrl
+    ? '<th>Nom</th><th>Niveau d\'hygiène</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Contrôlé le</th>'
+    : '<th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
 }
 
 function affiche() {
   const deps = depsDe($('zone').value);
-  const cat = $('categorie').value;
-  const jour = $('jour').value;
   const f = $('filtre').value.toLowerCase();
-  const l = lignes.filter(r =>
-    (!deps || deps.includes((r.cp || '').slice(0, 2))) &&
-    (!cat || (r.activite || '').startsWith(cat)) &&
-    (!jour || r.date === jour) &&
-    (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
-  $('rows').innerHTML = l.slice(0, 500).map(r =>
-    `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
+  let l, lignesHtml;
+
+  if ($('mode').value === 'ctrl') {
+    const seulMauvais = $('mauvais').checked;
+    l = (controles || []).filter(r =>
+      (!deps || deps.includes((r.cp || '').slice(0, 2))) &&
+      (!seulMauvais || estMauvais(r)) &&
+      (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
+    lignesHtml = l.slice(0, 500).map(r =>
+      `<tr><td>${esc(r.nom)}</td><td class="${estMauvais(r) ? 'mauvais' : ''}">${esc(r.niveau)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
+    const mauvais = (controles || []).filter(estMauvais).length;
+    $('hello').textContent = `Hé Tom : ${(controles || []).length} contrôles sur un an, dont ${mauvais} mauvais en France.`;
+  } else {
+    const cat = $('categorie').value;
+    const jour = $('jour').value;
+    l = lignes.filter(r =>
+      (!deps || deps.includes((r.cp || '').slice(0, 2))) &&
+      (!cat || (r.activite || '').startsWith(cat)) &&
+      (!jour || r.date === jour) &&
+      (!f || (r.nom + ' ' + r.commune).toLowerCase().includes(f)));
+    lignesHtml = l.slice(0, 500).map(r =>
+      `<tr><td>${esc(r.nom)}</td><td>${esc(r.activite)}</td><td>${esc(r.adresse)}</td><td>${esc(r.cp)}</td><td>${esc(r.commune)}</td><td>${esc(r.date)}</td></tr>`).join('');
+    $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, $('zone').value)} nouveaux commerces en ${$('mois').value} dans ta zone !`;
+  }
+
+  $('rows').innerHTML = lignesHtml;
   $('info').textContent = `${l.length} résultat(s)` + (l.length > 500 ? ' (500 affichés)' : '');
-  $('hello').textContent = `Hé Tom, truc de ouf : ${compte($('mois').value, $('zone').value)} nouveaux commerces en ${$('mois').value} dans ta zone !`;
 }
 
 async function chargeMois() {
   const mois = $('mois').value;
   try {
-    const r = await fetch(`data/creations/${mois}.json`);
-    lignes = await r.json();
+    lignes = await (await fetch(`data/creations/${mois}.json`)).json();
   } catch (e) {
     lignes = [];
   }
@@ -130,15 +169,31 @@ async function chargeMois() {
   affiche();
 }
 
+async function chargeControles() {
+  if (controles === null) {
+    try {
+      controles = await (await fetch('data/controles.json')).json();
+    } catch (e) {
+      controles = [];
+    }
+  }
+  affiche();
+}
+
+$('mode').addEventListener('change', () => {
+  majVue();
+  if ($('mode').value === 'ctrl') chargeControles(); else affiche();
+});
 $('graph').addEventListener('click', e => {
   const b = e.target.closest('.barre');
   if (b) { $('mois').value = b.dataset.m; chargeMois(); }
 });
 $('zone').addEventListener('change', () => { dessineGraph(); affiche(); });
 $('mois').addEventListener('change', chargeMois);
-['jour', 'categorie'].forEach(id => $(id).addEventListener('change', affiche));
+['jour', 'categorie', 'mauvais'].forEach(id => $(id).addEventListener('change', affiche));
 $('filtre').addEventListener('input', affiche);
 
+majVue();
 fetch('data/stats.json')
   .then(r => r.json())
   .then(s => {
