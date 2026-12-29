@@ -182,7 +182,7 @@ let stats = {};
 let lignes = [];
 let controles = null;
 
-// null = toute la France ; sinon la liste des codes cochés
+// null = toute la France ; sinon la liste des codes sélectionnés
 function depsDe() {
   const v = [...$('zone').selectedOptions].map(o => o.value);
   if (v.includes('TOUS')) return null;
@@ -220,7 +220,7 @@ function majVue() {
     : '<th>Nom</th><th>Activité (NAF)</th><th>Adresse</th><th>CP</th><th>Commune</th><th>Créé le</th>';
 }
 
-// Le code postal commence par le numéro de département ; la Corse (2A/2B) a des CP en 20
+// Le code postal commence par le numéro du département ; la Corse a des CP en 20
 function dansZone(cp, deps) {
   if (!deps) return true;
   return deps.includes((cp || '').slice(0, 2));
@@ -268,4 +268,47 @@ async function chargeMois() {
     lignes = [];
   }
   const jours = [...new Set(lignes.map(r => r.date))].sort().reverse();
-  $('jour').innerHTML =
+  $('jour').innerHTML = '<option value="">Tous les jours</option>' + jours.map(j => `<option value="${j}">${j}</option>`).join('');
+  dessineGraph();
+  affiche();
+}
+
+async function chargeControles() {
+  if (controles === null) {
+    try {
+      controles = await (await fetch('data/controles.json')).json();
+    } catch (e) {
+      controles = [];
+    }
+  }
+  affiche();
+}
+
+$('mode').addEventListener('change', () => {
+  majVue();
+  if ($('mode').value === 'ctrl') chargeControles(); else affiche();
+});
+$('graph').addEventListener('click', e => {
+  const b = e.target.closest('.barre');
+  if (b) { $('mois').value = b.dataset.m; chargeMois(); }
+});
+$('zone').addEventListener('change', () => { dessineGraph(); affiche(); });
+$('mois').addEventListener('change', chargeMois);
+['jour', 'categorie', 'mauvais', 'niveau'].forEach(id => $(id).addEventListener('change', affiche));
+$('filtre').addEventListener('input', affiche);
+
+majVue();
+fetch('data/stats.json')
+  .then(r => r.json())
+  .then(s => {
+    stats = s;
+    const mois = Object.keys(stats).sort().reverse();
+    $('mois').innerHTML = mois.map(m => `<option value="${m}">${m}</option>`).join('');
+    chargeMois();
+  })
+  .catch(() => {
+    $('hello').textContent = 'Pas encore de données. Lance la mise à jour dans Actions.';
+  });
+</script>
+</body>
+</html>
